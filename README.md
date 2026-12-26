@@ -8,20 +8,32 @@ Binary segmentation offers a compact way to explain how neighbouring pixels form
 
 The region detector groups connected foreground pixels and filters by minimum area. The independent descriptor module performs four-neighbour flood fill, counts exposed edges as perimeter and calculates bounding box and centroid from component coordinates.
 
+### Flood-fill shape analysis
+
+The descriptor module explores four-neighbour connected foreground pixels and retains components that satisfy the minimum area.
+
 ```mermaid
 flowchart TD
-    A["Binary pixel grids"]
-    B["Find connected foreground areas"]
-    C["Calculate geometry descriptors"]
-    D["Component shape inventory"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Binary image"] --> B["Build set of unseen foreground pixels"]
+    B --> C{"Unseen pixels remain?"}
+    C -->|No| M["Return retained shape descriptors"]
+    C -->|Yes| D["Seed queue with one unseen pixel"]
+    D --> E{"Flood-fill queue empty?"}
+    E -->|No| F["Pop pixel"]
+    F --> P["Inspect next neighbour"]
+    P --> G{"Neighbour is unseen foreground?"}
+    G -->|Yes| H["Queue neighbour and mark seen"]
+    G -->|No| I["Count edge if outside image or background"]
+    H --> N{"More neighbours?"}
+    I --> N
+    N -->|Yes| P
+    N -->|No| E
+    E -->|Yes| J["Calculate area, perimeter, centroid and bounds"]
+    J --> K{"Meets minimum area?"}
+    K -->|Yes| L["Keep component"]
+    K -->|No| C
+    L --> C
 ```
-
-The two branches use the same input. `shape_descriptors.py` contributes its own findings to the report assembled by `image_evaluation.py`, so the results can be inspected side by side.
 
 ## Getting started
 
